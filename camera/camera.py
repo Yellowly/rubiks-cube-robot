@@ -13,6 +13,8 @@ YS = [22, 72, 108]
 #scale patch up so it visible
 SCALE = 4
 
+DEBUG = True
+
 CAMERA_PORT = "COM7"
 MOTOR_PORT = "COM6"
 
@@ -30,11 +32,12 @@ def find_port():
     raise RuntimeError("Arduino not found")
 
 ser = serial.Serial(find_port(), 115200, timeout=1)"""
-#ser2 = serial.Serial(MOTOR_PORT, 115200, timeout=1)
-ser = serial.Serial(CAMERA_PORT, 115200, timeout=1)
-ser.dtr = True
-time.sleep(3)
-ser.reset_input_buffer()
+if not DEBUG:
+    ser2 = serial.Serial(MOTOR_PORT, 115200, timeout=1)
+    ser = serial.Serial(CAMERA_PORT, 115200, timeout=1)
+    ser.dtr = True
+    time.sleep(3)
+    ser.reset_input_buffer()
 
 # ---------- frame preview (f) ----------
 #grab 
@@ -120,8 +123,12 @@ def scan_face():
 
 
 # ---------- main loop ----------
+moveorder = ["X1", "X1", "Y1", "Y1", "Y1", "X1", "Y1", "X1", "X1"]
+mo_idx = 0
+
+# ---------- main loop ----------
 faces = []
-print("Commands: f = framing preview, s = scan a face, l = list scanned faces, u = undo last face, n = move to next face, q = quit")
+print("Commands: f = framing preview, s = scan a face, l = list scanned faces, u = undo last face, n = move to next face, o = manually input colors, q = quit")
 while True:
     cmd = input("> ").strip().lower()
     if cmd == "q":
@@ -140,13 +147,28 @@ while True:
         if faces:
             faces.pop()
             print(f"Removed last face, {len(faces)} left.")
-    #elif cmd == "n":
-     #   ser2.reset_input_buffer()
-      #  ser2.write(b"n") 
+    elif cmd == "n":
+        ser2.reset_input_buffer()
+        if mo_idx == 3:
+            ser2.write(moveorder[mo_idx].encode())
+            mo_idx  += 1
+            ser2.write(moveorder[mo_idx].encode())
+            mo_idx  += 1
+            ser2.write(moveorder[mo_idx].encode())
+            mo_idx  += 1
+            ser2.write(moveorder[mo_idx].encode())
+            mo_idx  += 1
+            ser2.write(moveorder[mo_idx].encode()) 
+            mo_idx  += 1
+        else:
+            ser2.write(moveorder[mo_idx].encode())
+            mo_idx  += 1
+    elif cmd == "o":
+        faces.append(input("Manually insert face: ").strip().upper()) 
 
 
 
-
+faces = []
 # ---------- NORMALIZATION ---------
 print(faces)
 if len(faces) != 6:
@@ -278,12 +300,12 @@ p = subprocess.Popen([sys.executable, "-u", "../rubiks-solver/target/release/rub
 
 def write_move(move):
     if move[-1] == "P":
-        move = move[0] + "1"
+        move = move[0] + "3"
     elif move[-1] == "1":
         move = move[0] + "2"
     else:
-        move += "0"
-    # ser2.write(move.encode())
+        move += "1"
+    #ser2.write(move.encode())
 
 for line in p.stdout:
     move = line.decode().strip()
@@ -293,4 +315,4 @@ for line in p.stdout:
     write_move(move)
     time.sleep(1)
 
-p.wait()
+p.wait() 
