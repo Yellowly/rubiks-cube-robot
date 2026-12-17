@@ -123,12 +123,12 @@ def scan_face():
 
 
 # ---------- main loop ----------
-moveorder = ["X1", "X1", "X1", "Y1", "X1", "X1", "X1"]
+moveorder = ["X1", "X1", "Y1", "Y1", "Y1", "X1", "Y1", "X1", "X1"]
 mo_idx = 0
 
 # ---------- main loop ----------
 faces = []
-print("Commands: f = framing preview, s = scan a face, l = list scanned faces, u = undo last face, n = move to next face, q = quit")
+print("Commands: f = framing preview, s = scan a face, l = list scanned faces, u = undo last face, n = move to next face, o = manually input colors, q = quit")
 while True:
     cmd = input("> ").strip().lower()
     if cmd == "q":
@@ -149,13 +149,22 @@ while True:
             print(f"Removed last face, {len(faces)} left.")
     elif cmd == "n":
         ser2.reset_input_buffer()
-        if mo_idx  != 3:
+        if mo_idx == 3:
             ser2.write(moveorder[mo_idx].encode())
-        else : 
+            mo_idx  += 1
+            ser2.write(moveorder[mo_idx].encode())
+            mo_idx  += 1
+            ser2.write(moveorder[mo_idx].encode())
+            mo_idx  += 1
             ser2.write(moveorder[mo_idx].encode())
             mo_idx  += 1
             ser2.write(moveorder[mo_idx].encode()) 
-        mo_idx  += 1
+            mo_idx  += 1
+        else:
+            ser2.write(moveorder[mo_idx].encode())
+            mo_idx  += 1
+    elif cmd == "o":
+        faces.append(input("Manually insert face: ").strip().upper()) 
 
 
 
@@ -291,11 +300,11 @@ p = subprocess.Popen([sys.executable, "-u", "./orchestrator.py", cubestate], std
 
 def write_move(move):
     if move[-1] == "P":
-        move = move[0] + "1"
+        move = move[0] + "3"
     elif move[-1] == "1":
         move = move[0] + "2"
     else:
-        move += "0"
+        move += "1"
     #ser2.write(move.encode())
 
 for line in p.stdout:
@@ -306,4 +315,4 @@ for line in p.stdout:
     write_move(move)
     time.sleep(1)
 
-p.wait()
+p.wait() 
