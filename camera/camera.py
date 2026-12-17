@@ -14,7 +14,7 @@ YS = [22, 72, 108]
 SCALE = 4
 
 CAMERA_PORT = "COM7"
-MOTOR_PORT = "COM5"
+MOTOR_PORT = "COM6"
 
 # map words (arduino output) to lettera
 LETTERS = {"RED": "R", "ORANGE": "O", "YELLOW": "Y", "GREEN": "G", "BLUE": "B", "WHITE": "W"}
@@ -274,7 +274,7 @@ match orientation:
 print(f"Normalized {cubestate}")
 
 
-p = subprocess.Popen([sys.executable, "-u", "./orchestrator.py", cubestate], stdout=subprocess.PIPE)
+p = subprocess.Popen([sys.executable, "-u", "../rubiks-solver/target/release/rubiks-solver.exe", cubestate], stdout=subprocess.PIPE)
 
 def write_move(move):
     if move[-1] == "P":
@@ -283,7 +283,7 @@ def write_move(move):
         move = move[0] + "2"
     else:
         move += "0"
-    #ser2.write(move.encode())
+    # ser2.write(move.encode())
 
 for line in p.stdout:
     move = line.decode().strip()
