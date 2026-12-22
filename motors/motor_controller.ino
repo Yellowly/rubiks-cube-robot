@@ -28,7 +28,7 @@ const int STEP_SEQUENCE[4][4] = {
 // advances the motor by one step
 void stepMotor(Motor &m, int direction) {
   // & 0b11 is the same as % 4
-  int currStep = setStep(m, getStep(m) + ((direction < 0) ? -1 : 1) + 4);
+  int currStep = setStep(m, getStep(m) + ((direction >= 0) * 2 - 1) + 4);
   // (currentStep + !!direction + 4) % 4;
 
   for (int i = 0; i < 4; i++){
@@ -48,21 +48,21 @@ const int START_DELAY = 8000;
 const int RAMP_STEPS     = 10;   
 
 // # steps, minimum delay between steps (in micro seconds)
-void rotateSteps(Motor &m, int steps, int minDelay) {
+void rotateSteps(Motor &m, int steps, int minDelay, int startDelay, int rampSteps, int holdTime) {
   // NEMA 17 rotates 1.8 degrees per step
   int numSteps = abs(steps);
-  int direction = steps > 0 ? 1 : -1;
+  int direction = (steps > 0) * 2 - 1;
 
-  int ramp = min(numSteps / 2, RAMP_STEPS);
+  int ramp = min(numSteps / 2, rampSteps);
 
   for (int i = 0; i < numSteps; i++) {
     stepMotor(m, direction);
     
     int stepDelay = minDelay;
     if (ramp > 0 && i < ramp) {
-      stepDelay = map(i, 0, ramp, START_DELAY, minDelay);
+      stepDelay = map(i, 0, ramp, startDelay, minDelay);
     } else if (ramp > 0 && i >= numSteps - ramp) {
-      stepDelay = map(i, numSteps - ramp, numSteps, minDelay, START_DELAY);
+      stepDelay = map(i, numSteps - ramp, numSteps, minDelay, startDelay);
     }
 
     int finalDelay = max(stepDelay, minDelay);
@@ -74,8 +74,16 @@ void rotateSteps(Motor &m, int steps, int minDelay) {
     }
   }
 
-  delay(40);
+  delay(holdTime);
   releaseCoils(m);
+}
+
+void rotateSteps(Motor &m, int steps, int delay){
+  rotateSteps(m, steps, delay, 8000, 10, 50);
+}
+
+void rotateSteps(Motor &m, int steps, int delay, int holdTime){
+  rotateSteps(m, steps, delay, 8000, 10, holdTime);
 }
 
 
